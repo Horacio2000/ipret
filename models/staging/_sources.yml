@@ -1,0 +1,44 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Tables brutes chargées par Talend (jRunAllBronzeJob). Toutes les colonnes sont en VARCHAR, données non nettoyées."
+    database: ipret
+    schema: bronze
+    tables:
+      - name: tb_type_emprunteur
+        description: "Types d'emprunteur (étudiant, salarié...). Contient des doublons et des espaces."
+      - name: tb_statut_emprunteur
+        description: "Statuts d'emprunteur (actif, suspendu...)."
+      - name: tb_type_pret
+        description: "Types de prêt (étudiant, immobilier, automobile)."
+      - name: tb_statut_pret
+        description: "Statuts de prêt (en cours, soldé, impayé)."
+      - name: tb_periodicite_remboursement
+        description: "Périodicités de remboursement (mensuelle, trimestrielle...)."
+      - name: tb_mode_remboursement
+        description: "Modes de remboursement (espèces, chèque, virement, prélèvement)."
+      - name: tb_emprunteur
+        description: "Emprunteurs. Valeurs manquantes codées '', 'N/A', 'NULL' ou '-'."
+        columns:
+          - name: id_emprunteur
+            data_tests:
+              - not_null
+              - unique
+      - name: tb_pret
+        description: "Prêts. Dates en 5 formats, montants au format français, 2 000 lignes en double."
+        columns:
+          - name: id_pret
+            data_tests:
+              - not_null
+              # Les doublons sont attendus en Bronze : on les signale sans bloquer.
+              - unique:
+                  config:
+                    severity: warn
+      - name: tb_remboursement
+        description: "Remboursements (échéances payées) rattachés à un prêt."
+        columns:
+          - name: id_remboursement
+            data_tests:
+              - not_null
+              - unique

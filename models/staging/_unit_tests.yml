@@ -1,0 +1,61 @@
+version: 2
+
+# Tests unitaires (dbt >= 1.8) : on fournit des lignes d'entrée inventées (given)
+# et le résultat attendu (expect). dbt exécute le modèle sur ces lignes seulement,
+# sans lire les vraies tables. On vérifie ainsi la LOGIQUE de nettoyage.
+
+unit_tests:
+  - name: ut_pret_conversion_des_formats
+    description: "Les 5 formats de date, les montants à la française et les taux avec % sont convertis ; un doublon reçoit rn = 2."
+    model: _stg_pret_deduplicated
+    given:
+      - input: source('bronze', 'tb_pret')
+        rows:
+          - {id_pret: '1', dt_pret: '06/01/2016',  mt_pret: '444 000,00', tx_interet_pret: '0,73'}
+          - {id_pret: '2', dt_pret: '2016-01-12',  mt_pret: '18400.00',   tx_interet_pret: '4,86 %'}
+          - {id_pret: '3', dt_pret: '20-01-2016',  mt_pret: '535,01 €',   tx_interet_pret: '1.24'}
+          - {id_pret: '4', dt_pret: ' 06.02.2016 ', mt_pret: '9 999,99',  tx_interet_pret: '2,5'}
+          - {id_pret: '5', dt_pret: '01/08/26',    mt_pret: '1 000,00',   tx_interet_pret: '3'}
+          - {id_pret: '5', dt_pret: '01/08/26',    mt_pret: '1 000,00',   tx_interet_pret: '3'}
+          - {id_pret: '6', dt_pret: '32/13/2016',  mt_pret: 'N/A',        tx_interet_pret: '-'}
+    expect:
+      rows:
+        - {id_pret: '1', dt_pret: '2016-01-06', mt_pret: 444000.00, tx_interet_pret: 0.73, rn: 1}
+        - {id_pret: '2', dt_pret: '2016-01-12', mt_pret: 18400.00,  tx_interet_pret: 4.86, rn: 1}
+        - {id_pret: '3', dt_pret: '2016-01-20', mt_pret: 535.01,    tx_interet_pret: 1.24, rn: 1}
+        - {id_pret: '4', dt_pret: '2016-02-06', mt_pret: 9999.99,   tx_interet_pret: 2.50, rn: 1}
+        - {id_pret: '5', dt_pret: '2026-08-01', mt_pret: 1000.00,   tx_interet_pret: 3.00, rn: 1}
+        - {id_pret: '5', dt_pret: '2026-08-01', mt_pret: 1000.00,   tx_interet_pret: 3.00, rn: 2}
+        - {id_pret: '6', dt_pret: null,         mt_pret: null,      tx_interet_pret: null, rn: 1}
+
+  - name: ut_type_pret_nettoyage_et_doublons
+    description: "Espaces en trop supprimés, code mis en majuscules, 'N/A' devient NULL, doublons numérotés."
+    model: _stg_type_pret_deduplicated
+    given:
+      - input: source('bronze', 'tb_type_pret')
+        rows:
+          - {cd_type_pret: 'TP001',  lb_type_pret: 'Prêt étudiant '}
+          - {cd_type_pret: ' TP001', lb_type_pret: ' Prêt étudiant'}
+          - {cd_type_pret: 'TP003 ', lb_type_pret: 'Prêt  automobile'}
+          - {cd_type_pret: 'tp002',  lb_type_pret: 'N/A'}
+    expect:
+      rows:
+        - {cd_type_pret: 'TP001', lb_type_pret: 'Prêt étudiant',   rn: 1}
+        - {cd_type_pret: 'TP001', lb_type_pret: 'Prêt étudiant',   rn: 2}
+        - {cd_type_pret: 'TP003', lb_type_pret: 'Prêt automobile', rn: 1}
+        - {cd_type_pret: 'TP002', lb_type_pret: null,              rn: 1}
+
+  - name: ut_emprunteur_valeurs_manquantes
+    description: "Civilité, e-mail et code postal invalides ou manquants deviennent NULL ; l'e-mail passe en minuscules."
+    model: _stg_emprunteur_deduplicated
+    given:
+      - input: source('bronze', 'tb_emprunteur')
+        rows:
+          - {id_emprunteur: '1', lb_civilite_emprunteur: 'M.',   lb_nom_emprunteur: "Guyomarc'h", lb_email_emprunteur: 'Eric.G@SFR.fr', cd_postal_emprunteur: '44200'}
+          - {id_emprunteur: '2', lb_civilite_emprunteur: 'NULL', lb_nom_emprunteur: 'Dupont',     lb_email_emprunteur: 'N/A',           cd_postal_emprunteur: '-'}
+          - {id_emprunteur: '3', lb_civilite_emprunteur: '',     lb_nom_emprunteur: 'Martin',     lb_email_emprunteur: 'pas-un-email',  cd_postal_emprunteur: 'NULL'}
+    expect:
+      rows:
+        - {id_emprunteur: '1', lb_civilite_emprunteur: 'M.', lb_nom_emprunteur: "Guyomarc'h", lb_email_emprunteur: 'eric.g@sfr.fr', cd_postal_emprunteur: '44200'}
+        - {id_emprunteur: '2', lb_civilite_emprunteur: null, lb_nom_emprunteur: 'Dupont',     lb_email_emprunteur: null,            cd_postal_emprunteur: null}
+        - {id_emprunteur: '3', lb_civilite_emprunteur: null, lb_nom_emprunteur: 'Martin',     lb_email_emprunteur: null,            cd_postal_emprunteur: null}

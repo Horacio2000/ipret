@@ -1,0 +1,13 @@
+version: 2
+
+snapshots:
+  - name: snap_emprunteur
+    description: "Historique SCD Type 2 des emprunteurs (stratégie check). dbt_valid_from / dbt_valid_to bornent chaque version."
+    columns:
+      - name: dbt_scd_id
+        data_tests: [unique, not_null]
+  - name: snap_pret
+    description: "Historique SCD Type 2 des prêts : statut, type et périodicité de chaque version."
+    columns:
+      - name: dbt_scd_id
+        data_tests: [unique, not_null]

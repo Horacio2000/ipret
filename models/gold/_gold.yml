@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: gold_dim_emprunteur
+    description: "Dimension emprunteur prête pour la BI : libellés, âge et géographie à plat. Valeurs manquantes = 'Non renseigné'."
+    columns:
+      - name: id_dim_emprunteur
+        data_tests: [unique, not_null]
+      - name: nb_age
+        description: "Âge en années révolues à la date du jour."
+
+  - name: gold_dim_pret
+    description: "Dimension prêt prête pour la BI (SCD2) : type, statut et périodicité en clair."
+    columns:
+      - name: id_dim_pret
+        data_tests: [unique, not_null]
+
+  - name: gold_dim_mode_remboursement
+    description: "Dimension mode de remboursement."
+    columns:
+      - name: id_dim_mode_remboursement
+        data_tests: [unique, not_null]
+
+  - name: gold_dim_calendar
+    description: "Calendrier limité à la période couverte par les faits."
+    columns:
+      - name: id_dim_calendar
+        data_tests: [unique, not_null]
+
+  - name: gold_fact_pret
+    description: "Faits prêt (schéma en étoile)."
+    columns:
+      - name: id_pret
+        data_tests: [unique, not_null]
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_emprunteur')
+                field: id_dim_emprunteur
+      - name: id_dim_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_pret')
+                field: id_dim_pret
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_calendar')
+                field: id_dim_calendar
+
+  - name: gold_fact_remboursement
+    description: "Faits remboursement (schéma en étoile)."
+    columns:
+      - name: id_remboursement
+        data_tests: [unique, not_null]
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_emprunteur')
+                field: id_dim_emprunteur
+      - name: id_dim_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_pret')
+                field: id_dim_pret
+      - name: id_dim_mode_remboursement
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_mode_remboursement')
+                field: id_dim_mode_remboursement
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('gold_dim_calendar')
+                field: id_dim_calendar

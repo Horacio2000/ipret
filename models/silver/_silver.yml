@@ -1,0 +1,185 @@
+version: 2
+
+models:
+  # ---------------- Dimensions de référence ----------------
+  - name: dim_type_emprunteur
+    description: "Dimension type d'emprunteur."
+    columns:
+      - name: id_dim_type_emprunteur
+        description: "Clé technique (surrogate key)."
+        data_tests: [unique, not_null]
+  - name: dim_statut_emprunteur
+    description: "Dimension statut d'emprunteur."
+    columns:
+      - name: id_dim_statut_emprunteur
+        data_tests: [unique, not_null]
+  - name: dim_type_pret
+    description: "Dimension type de prêt."
+    columns:
+      - name: id_dim_type_pret
+        data_tests: [unique, not_null]
+  - name: dim_statut_pret
+    description: "Dimension statut de prêt."
+    columns:
+      - name: id_dim_statut_pret
+        data_tests: [unique, not_null]
+  - name: dim_periodicite_remboursement
+    description: "Dimension périodicité de remboursement."
+    columns:
+      - name: id_dim_periodicite_remboursement
+        data_tests: [unique, not_null]
+  - name: dim_mode_remboursement
+    description: "Dimension mode de remboursement."
+    columns:
+      - name: id_dim_mode_remboursement
+        data_tests: [unique, not_null]
+
+  # ---------------- Géographie et calendrier ----------------
+  - name: dim_pays
+    description: "Dimension pays (France uniquement)."
+  - name: dim_region
+    description: "Dimension région, issue du seed des codes postaux."
+    columns:
+      - name: id_dim_region
+        data_tests: [unique, not_null]
+  - name: dim_departement
+    description: "Dimension département, rattachée à sa région."
+    columns:
+      - name: id_dim_departement
+        data_tests: [unique, not_null]
+  - name: dim_code_postal
+    description: "Dimension code postal (grain : un code postal, qui peut couvrir plusieurs communes)."
+    columns:
+      - name: id_dim_code_postal
+        data_tests: [unique, not_null]
+      - name: cd_postal
+        data_tests: [unique, not_null]
+  - name: dim_calendar
+    description: "Calendrier du 01/01/2015 au 31/12/2030, un jour par ligne."
+    columns:
+      - name: id_dim_calendar
+        description: "Clé au format AAAAMMJJ."
+        data_tests: [unique, not_null]
+
+  # ---------------- Dimensions historisées (SCD2) ----------------
+  - name: dim_emprunteur
+    description: >
+      Dimension emprunteur historisée (SCD Type 2), construite à partir du snapshot snap_emprunteur.
+      Une ligne par version : valid_from / valid_to bornent la période de validité,
+      is_current_version = 1 pour la version en cours.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [id_emprunteur, valid_from]
+    columns:
+      - name: id_dim_emprunteur
+        data_tests: [unique, not_null]
+      - name: valid_from
+        description: "Début de validité. La 1re version commence au 01/01/1900 (valable depuis toujours)."
+      - name: valid_to
+        description: "Fin de validité, NULL pour la version courante."
+      - name: id_dim_type_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_type_emprunteur')
+                field: id_dim_type_emprunteur
+      - name: id_dim_statut_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_statut_emprunteur')
+                field: id_dim_statut_emprunteur
+      - name: id_dim_code_postal
+        description: "NULL si l'emprunteur n'a pas de code postal."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code_postal')
+                field: id_dim_code_postal
+
+  - name: dim_pret
+    description: "Dimension prêt historisée (SCD Type 2) : type, statut et périodicité de chaque version du contrat."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [id_pret, valid_from]
+    columns:
+      - name: id_dim_pret
+        data_tests: [unique, not_null]
+
+  # ---------------- Faits ----------------
+  - name: fact_pret
+    description: "Faits prêt : une ligne par prêt, rattachée à la version courante du prêt et de l'emprunteur."
+    columns:
+      - name: id_pret
+        description: "Identifiant métier du prêt (dimension dégénérée)."
+        data_tests: [unique, not_null]
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id_dim_calendar
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_emprunteur')
+                field: id_dim_emprunteur
+      - name: id_dim_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_pret')
+                field: id_dim_pret
+      - name: mt_pret
+        description: "Montant emprunté (€)."
+      - name: nb_duree_remboursement
+        description: "Durée du prêt en mois."
+      - name: tx_interet_pret
+        description: "Taux d'intérêt annuel (%)."
+
+  - name: fact_remboursement
+    description: "Faits remboursement : une ligne par échéance payée, rattachée aux versions valables à la date du paiement."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "abs(mt_rembourse - (mt_capital_paye + mt_interet_paye)) < 0.01"
+    columns:
+      - name: id_remboursement
+        data_tests: [unique, not_null]
+      - name: id_dim_calendar
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_calendar')
+                field: id_dim_calendar
+      - name: id_dim_mode_remboursement
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_mode_remboursement')
+                field: id_dim_mode_remboursement
+      - name: id_dim_pret
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_pret')
+                field: id_dim_pret
+      - name: id_dim_emprunteur
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_emprunteur')
+                field: id_dim_emprunteur
+
+  # ---------------- Rejets ----------------
+  - name: dim_emprunteur_rejected
+    description: "Versions d'emprunteur dont un code est inconnu des référentiels."
+  - name: dim_pret_rejected
+    description: "Versions de prêt dont un code est inconnu des référentiels."
+  - name: fact_pret_rejected
+    description: "Prêts dont une dimension n'a pas été trouvée."
+  - name: fact_remboursement_rejected
+    description: "Remboursements dont une dimension n'a pas été trouvée."

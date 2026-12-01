@@ -1,0 +1,7 @@
+version: 2
+
+seeds:
+  - name: file_zone_geographique
+    description: >
+      Base officielle des codes postaux (La Poste), versionnée avec le projet et chargée par "dbt seed".
+      code_commune_postal = code INSEE de la commune ; code_postal = code postal.

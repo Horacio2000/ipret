@@ -1,0 +1,50 @@
+name: 'ipret'
+version: '1.0.0'
+
+# Profil défini dans C:\Users\<toi>\.dbt\profiles.yml
+profile: 'ipret'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Architecture médaillon :
+#   BRONZE : tables brutes chargées par Talend + vues staging (nettoyage) + seed
+#   SILVER : snapshots SCD2 + modèle en étoile normalisé + tables de rejets
+#   GOLD   : modèle en étoile dénormalisé, prêt pour la BI
+models:
+  ipret:
+    staging:
+      +materialized: view
+    silver:
+      +materialized: table
+      +schema: silver
+    gold:
+      +materialized: table
+      +schema: gold
+
+snapshots:
+  ipret:
+    +target_schema: silver
+
+seeds:
+  ipret:
+    file_zone_geographique:
+      +delimiter: '|'
+      # Tout en texte : sinon dbt devine des nombres et perd les zéros de tête
+      +column_types:
+        code_commune_postal: varchar
+        nom_commune_postal: varchar
+        code_postal: varchar
+        nom_commune_complet: varchar
+        code_departement: varchar
+        nom_departement: varchar
+        code_region: varchar
+        nom_region: varchar
