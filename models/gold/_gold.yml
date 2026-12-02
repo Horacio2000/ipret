@@ -9,10 +9,22 @@ models:
       - name: nb_age
         description: "Âge en années révolues à la date du jour."
 
-  - name: gold_dim_pret
-    description: "Dimension prêt prête pour la BI (SCD2) : type, statut et périodicité en clair."
+  - name: gold_dim_type_pret
+    description: "Dimension type de prêt."
     columns:
-      - name: id_dim_pret
+      - name: id_dim_type_pret
+        data_tests: [unique, not_null]
+
+  - name: gold_dim_statut_pret
+    description: "Dimension statut du prêt. Reliée à fact_pret (statut actuel) et à fact_remboursement (statut à la date du paiement)."
+    columns:
+      - name: id_dim_statut_pret
+        data_tests: [unique, not_null]
+
+  - name: gold_dim_periodicite_remboursement
+    description: "Dimension périodicité de remboursement."
+    columns:
+      - name: id_dim_periodicite_remboursement
         data_tests: [unique, not_null]
 
   - name: gold_dim_mode_remboursement
@@ -28,7 +40,7 @@ models:
         data_tests: [unique, not_null]
 
   - name: gold_fact_pret
-    description: "Faits prêt (schéma en étoile)."
+    description: "Faits prêt (schéma en étoile) : version courante du prêt."
     columns:
       - name: id_pret
         data_tests: [unique, not_null]
@@ -38,12 +50,27 @@ models:
               arguments:
                 to: ref('gold_dim_emprunteur')
                 field: id_dim_emprunteur
-      - name: id_dim_pret
+      - name: id_dim_type_pret
         data_tests:
+          - not_null
           - relationships:
               arguments:
-                to: ref('gold_dim_pret')
-                field: id_dim_pret
+                to: ref('gold_dim_type_pret')
+                field: id_dim_type_pret
+      - name: id_dim_statut_pret
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_dim_statut_pret')
+                field: id_dim_statut_pret
+      - name: id_dim_periodicite_remboursement
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_dim_periodicite_remboursement')
+                field: id_dim_periodicite_remboursement
       - name: id_dim_calendar
         data_tests:
           - relationships:
@@ -52,7 +79,7 @@ models:
                 field: id_dim_calendar
 
   - name: gold_fact_remboursement
-    description: "Faits remboursement (schéma en étoile)."
+    description: "Faits remboursement (schéma en étoile) : statut du prêt à la date du paiement."
     columns:
       - name: id_remboursement
         data_tests: [unique, not_null]
@@ -62,12 +89,27 @@ models:
               arguments:
                 to: ref('gold_dim_emprunteur')
                 field: id_dim_emprunteur
-      - name: id_dim_pret
+      - name: id_dim_type_pret
         data_tests:
+          - not_null
           - relationships:
               arguments:
-                to: ref('gold_dim_pret')
-                field: id_dim_pret
+                to: ref('gold_dim_type_pret')
+                field: id_dim_type_pret
+      - name: id_dim_statut_pret
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_dim_statut_pret')
+                field: id_dim_statut_pret
+      - name: id_dim_periodicite_remboursement
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('gold_dim_periodicite_remboursement')
+                field: id_dim_periodicite_remboursement
       - name: id_dim_mode_remboursement
         data_tests:
           - relationships:
